@@ -106,7 +106,7 @@ Students build the program in the TRIK Studio visual language. It must:
 
 First drive the **baseline**: the values of Section 3, 2 runs. Then apply one intervention at a time.
 
-Each intervention imitates one situation from kalmanfilter.net. Interventions marked **replay** can be applied to a baseline log, without driving again.
+Each intervention imitates one situation from kalmanfilter.net. Interventions marked **replay** can be applied to a baseline log, without driving again. Choose 2 interventions.
 
 | # | Intervention | kalmanfilter.net analogue | How to apply | Expected result |
 |---|---|---|---|---|
