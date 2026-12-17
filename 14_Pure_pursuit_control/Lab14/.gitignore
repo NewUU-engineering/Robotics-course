@@ -1,0 +1,4 @@
+~*.qrs
+lastCode.py
+lastCode.js
+__pycache__/
