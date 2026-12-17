@@ -1,13 +1,16 @@
 """Geometry diagrams for the PDFs (matplotlib, returned as data URIs)."""
 import numpy as np
 import matplotlib
+import matplotlib.font_manager
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import Arc, Polygon, Circle
 
 from common import C, INK, MUTED, png
 
-plt.rcParams.update({'font.family': 'Inter', 'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False})
+FONTS = {f.name for f in matplotlib.font_manager.fontManager.ttflist}
+MONO = [f for f in ('JetBrains Mono', 'Consolas', 'DejaVu Sans Mono') if f in FONTS]
+plt.rcParams.update({'font.family': [f for f in ('Inter', 'Segoe UI', 'DejaVu Sans') if f in FONTS], 'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False})
 
 
 def robot(ax, x, y, th, size=0.09, color=C[0]):
@@ -166,7 +169,7 @@ def block_diagram(spec, highlight=(), routes=None, ports=None):
         ax.text(x, y + 1, kind, ha='center', va='center', fontsize=5.8, color='#555', zorder=4)
         if sub:
             sub = sub if len(sub) <= 24 else sub[:23] + '…'
-            ax.text(x, y - 18, sub, ha='center', va='center', fontsize=4.9, color='#222', zorder=4, family='JetBrains Mono')
+            ax.text(x, y - 18, sub, ha='center', va='center', fontsize=4.9, color='#222', zorder=4, family=MONO)
 
     for l in spec['links']:
         if isinstance(l, list):

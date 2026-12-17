@@ -7,6 +7,7 @@ import html
 import io
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -14,6 +15,7 @@ from pathlib import Path
 import nbformat
 
 REPO = Path(__file__).resolve().parents[2]
+LAB12 = REPO / "12_Kalman_filtering" / "Lab12"
 LAB13 = REPO / "13_Move-to-pose+Obstacle_avoidance" / "Lab13"
 LAB14 = REPO / "14_Pure_pursuit_control" / "Lab14"
 
@@ -24,7 +26,7 @@ CSS = r"""
 @page { size: 297mm 210mm; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: 'Inter', 'DejaVu Sans', sans-serif; color: #191919; font-size: 9.6pt; line-height: 1.42;
+body { font-family: 'Inter', 'Segoe UI', 'DejaVu Sans', sans-serif; color: #191919; font-size: 9.6pt; line-height: 1.42;
        -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .page { width: 297mm; height: 210mm; padding: 11mm 14mm 9mm 14mm; position: relative; overflow: hidden;
         page-break-after: always; display: flex; flex-direction: column; }
@@ -43,9 +45,9 @@ h4 { font-size: 9.6pt; margin: 6px 0 3px 0; font-weight: 700; }
 p { margin: 0 0 5px 0; }
 ul, ol { margin: 2px 0 5px 0; padding-left: 16px; }
 li { margin-bottom: 2px; }
-code, .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; font-size: 8.4pt; background: #f1f3f6;
+code, .mono { font-family: 'JetBrains Mono', 'Consolas', 'DejaVu Sans Mono', monospace; font-size: 8.4pt; background: #f1f3f6;
               padding: 0 3px; border-radius: 3px; }
-pre.code { font-family: 'JetBrains Mono', monospace; font-size: 7.6pt; line-height: 1.38; background: #0f1724;
+pre.code { font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 7.6pt; line-height: 1.38; background: #0f1724;
            color: #e6edf3; border-radius: 7px; padding: 8px 11px; margin: 0 0 6px 0; white-space: pre-wrap;
            overflow-wrap: anywhere; overflow: hidden; }
 pre.code.xs { font-size: 6.7pt; line-height: 1.3; padding: 6px 9px; }
@@ -70,9 +72,9 @@ pre.code .c { color: #7d8da1; }
 .pink { background: #fdeef5; border: 1px solid #f6cbe0; }
 .gray { background: #f5f6f8; border: 1px solid #e3e6ea; }
 .formula { background: #f7f8fa; border: 1px solid #e3e6ea; border-radius: 8px; padding: 7px 12px; margin: 0 0 7px 0;
-           font-family: 'DejaVu Serif', serif; font-size: 10.5pt; text-align: center; line-height: 1.6; }
+           font-family: 'DejaVu Serif', 'Cambria Math', 'Cambria', serif; font-size: 10.5pt; text-align: center; line-height: 1.6; }
 .formula.left { text-align: left; }
-.formula .lbl { font-family: 'Inter', sans-serif; font-size: 8pt; color: #666; display: block; text-align: left; }
+.formula .lbl { font-family: 'Inter', 'Segoe UI', sans-serif; font-size: 8pt; color: #666; display: block; text-align: left; }
 table.t { border-collapse: collapse; width: 100%; font-size: 8.4pt; margin-bottom: 6px; }
 table.t th { text-align: left; font-size: 7.3pt; text-transform: uppercase; letter-spacing: 0.5px; color: #555;
              border-bottom: 1.5px solid #191919; padding: 3px 5px; font-weight: 650; }
@@ -108,7 +110,7 @@ img.fig { width: 100%; display: block; border-radius: 4px; }
 .mat { display: inline-block; vertical-align: middle; border-left: 1.5px solid #191919; border-right: 1.5px solid #191919;
        border-radius: 4px; padding: 0 5px; margin: 0 3px; }
 .mat table { border-collapse: collapse; }
-.mat td { padding: 0 6px; text-align: center; font-family: 'DejaVu Serif', serif; font-size: 9.6pt; }
+.mat td { padding: 0 6px; text-align: center; font-family: 'DejaVu Serif', 'Cambria Math', 'Cambria', serif; font-size: 9.6pt; }
 .col { display: flex; flex-direction: column; }
 .fill { flex: 1; }
 """
@@ -205,13 +207,69 @@ def subscripts(doc):
     return ''.join(x if x.startswith('<') else SUB.sub(r'\1<sub>\2</sub>', x) for x in parts)
 
 
-def render(pages, title, out_pdf, html_copy=None):
+OVERFLOW_JS = r"""
+<script>addEventListener('load', () => document.fonts.ready.then(() => {
+  const over = [...document.querySelectorAll('.page')].map((e, i) => {
+    const bottom = e.getBoundingClientRect().bottom - 8 * 96 / 25.4; let worst = 0;
+    for (const c of e.querySelectorAll('*')) {
+      if (c.closest('.foot')) continue;
+      const r = c.getBoundingClientRect();
+      if (r.height > 0) worst = Math.max(worst, r.bottom - bottom);
+    }
+    return [i + 1, Math.round(worst)];
+  });
+  document.body.setAttribute('data-over', JSON.stringify(over));
+}));</script>
+"""
+
+
+FIT_JS = r"""
+<script>/* enlarge the content of every page until it fills the page (text reflows, nothing is cut) */
+addEventListener('load', () => document.querySelectorAll('.page').forEach(p => {
+  const box = document.createElement('div'); box.style.width = '100%';
+  [...p.children].forEach(c => { if (!c.classList.contains('foot')) box.appendChild(c); });
+  p.prepend(box);
+  const limit = p.getBoundingClientRect().bottom - 13 * 96 / 25.4;
+  let lo = 0.8, hi = FITMAX;
+  for (let i = 0; i < 9; i++) { const z = (lo + hi) / 2; box.style.zoom = z; if (box.getBoundingClientRect().bottom <= limit) lo = z; else hi = z; }
+  box.style.zoom = lo;
+}));</script>
+"""
+
+
+def find_chrome():
+    cands = [shutil.which(n) for n in ('google-chrome', 'chromium', 'chrome', 'msedge')]
+    cands += [r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+              r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe']
+    return next((c for c in cands if c and Path(c).exists()), None)
+
+
+def render_chrome(src, out_pdf):
+    """PDF with an installed Chrome/Edge when Playwright is missing. The last number per page: px over (+) or free (-)."""
+    exe = find_chrome()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
+        base = [exe, '--headless=new', '--disable-gpu', f'--user-data-dir={prof}', '--virtual-time-budget=8000']
+        r = subprocess.run(base + ['--window-size=1400,1000', '--dump-dom', src.as_uri()], capture_output=True, text=True, encoding='utf-8')
+        over = json.loads(html.unescape(re.search(r'data-over="([^"]*)"', r.stdout).group(1)))
+        bad = [x for x in over if x[1] > 0]
+        print('OVERFLOW (page, px): ' + json.dumps(bad) if bad else 'no overflow')
+        subprocess.run(base + ['--no-pdf-header-footer', f'--print-to-pdf={Path(out_pdf).resolve()}', src.as_uri()], capture_output=True, check=True)
+
+
+def render(pages, title, out_pdf, html_copy=None, extra_css='', fit=0):
     pages = [subscripts(pg) for pg in pages]
-    doc = (f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>{esc(title)}</title><style>{CSS}</style></head>'
-           f'<body>{"".join(pages)}</body></html>')
+    doc = (f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>{esc(title)}</title><style>{CSS}{extra_css}</style></head>'
+           f'<body>{"".join(pages)}{FIT_JS.replace("FITMAX", str(fit)) if fit else ""}{OVERFLOW_JS}</body></html>')
     tmp = Path(tempfile.gettempdir()) if not html_copy else Path(html_copy).parent
     src = (Path(html_copy) if html_copy else tmp / (Path(out_pdf).stem + '.html'))
-    src.write_text(doc)
+    src = src.resolve(); src.write_text(doc, encoding='utf-8')
+    has_pw = shutil.which('node') and subprocess.run(['node', '-e', "require('playwright')"], capture_output=True, cwd=src.parent).returncode == 0
+    if not has_pw and find_chrome():
+        render_chrome(src, out_pdf)
+        if not html_copy:
+            src.unlink()
+        print('wrote', out_pdf)
+        return
     js = src.with_suffix('.render.js'); js.write_text(RENDER_JS)
     r = subprocess.run(['node', str(js), str(src), str(out_pdf)], capture_output=True, text=True)
     js.unlink()
