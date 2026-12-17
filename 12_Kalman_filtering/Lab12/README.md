@@ -8,8 +8,9 @@ T2b) and **T4**, driven on the robot. T1, T3 and T5 are replayed on the baseline
 |---|---|
 | `lab12_visual_explanation.pdf` | the presentation: filter, program, runs, results, answers to the questions |
 | `Lab12_kalman_filter.ipynb` | analysis of the robot logs: calibration, baseline, T1–T5, digit table, tape comparison, answers |
-| `kalman_filter.qrs` | block program for the real robot, baseline settings (README section 3) |
-| `kalman_filter_sim.qrs` | same program for the 2D model (r = 2.8 cm, B = 15.4 cm, gyro CW-positive) |
+| **`Trajectory_Kalman_filter_91.qrs`** | **the program**: the course's [`Trajectory_Kalman_filter.qrs`](../Trajectory_Kalman_filter.qrs) with small edits |
+| `Trajectory_Kalman_filter_91_sim.qrs` | same program for the 2D model (r = 2.8 cm, B = 15.4 cm) |
+| `kalman_filter.qrs`, `kalman_filter_sim.qrs` | first, longer version; it recorded the logs below |
 | `kf_replay.py` | offline replay of a log: odometry-only / gyro-only / EKF routes, innovation ±2·sqrt(S), P22, K |
 | `kf_cal.txt`, `kf_base*.txt`, `kf_t2_*.txt`, `kf_t4_*.txt` | robot logs, 2026-12-17 |
 | `extra_runs/` | two drives that were repeated (see "Repeated drives") |
@@ -56,6 +57,30 @@ beating odometry in the baseline (run 2: odometry alone 2.7 cm from the tape, EK
 Answers to the five questions: last section of the notebook and the PDF.
 
 ## The program
+
+`Trajectory_Kalman_filter_91.qrs` keeps the blocks, names and steering law of the original. Changes:
+
+| Block | Change | Why |
+|---|---|---|
+| filter settings | `P22, k2, q, N2, SB2, R_const, theta0, bias_on, extra_bias, pause_node` | README sections 3 and 5: a test changes only variables |
+| **new:** loop, sum, timer | average the gyro for 2 s at rest | bias calibration |
+| start values | `r`, `B` of the real robot, `r_r` for the right wheel, 9 points in `X_ref`, `Y_ref` | digits 9 and 1; T2 sets `r_r = 0.0441` |
+| gyro angle | `gyroscope[2] - bias`, time counted from the start | calibration, growing R |
+| odometry | `theta_r * r_r`, `theta_l * r` | T2 |
+| Kalman filter | `Q` from the wheel travel, `R` from the time, the `Qs` terms | README section 2 |
+| inner loop | only `distance > threshold` | the angle test ended a leg as soon as the robot faced the point |
+| outer loop | `i < 9` | nine points |
+| next point, control, motors | `pause_end`, `go * control` | 5 s stop with the filter running (T4) |
+| control, write to file | nine log columns, written once after the drive | a write inside the loop once blocked it for 2.1 s |
+| **new:** motors off | before the end | README section 5, rule 6 |
+
+Settings per run: baseline as in the file; T2 `r_r = 0.0441` with `k2` = 5e-7, 5e-5, 5e-3; T4 `pause_node = 4` (E) with `k2 = 5e-7`,
+or `k2 = 0, q = 4e-4`. The route is typed in as points; another ID needs other `X_ref`, `Y_ref`.
+
+**Tested** in the 2D model (both digits complete) and with the seven robot logs: fed with the logged encoders and gyro it gives the same
+x, y, course, P22 and innov as the first version at every step (difference below 1e-13). It has not driven on the real robot yet.
+
+## First version (recorded the logs)
 
 One `init` block holds everything a run changes (README section 5, rule 4):
 

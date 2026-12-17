@@ -17,6 +17,8 @@ import kf_replay as KF  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('lab12_build', REPO / 'robot_runs_91' / 'lab12_build.py')
 P12 = importlib.util.module_from_spec(spec); spec.loader.exec_module(P12)
+spec = importlib.util.spec_from_file_location('lab12_minimal', REPO / 'robot_runs_91' / 'lab12_minimal.py')
+MIN = importlib.util.module_from_spec(spec); spec.loader.exec_module(MIN)
 NB = LAB12 / 'Lab12_kalman_filter.ipynb'
 FOOT = 'Lab 12 · Extended Kalman filter · digits 9 1'
 
@@ -90,6 +92,64 @@ def tidy(doc):
 def sci(v):
     m, e = f'{v:.2e}'.split('e')
     return f'{m}·10<sup>−{abs(int(e))}</sup>'
+
+
+def marked(new, old):
+    """Code with the lines that are not in the original highlighted."""
+    import html
+    old = [l.strip() for l in old.splitlines()]
+    out = []
+    for l in new.splitlines():
+        t = html.escape(l) or ' '
+        out.append(t if l.strip() in old else f'<span style="display:block;background:#fde3d3;margin:0 -8px;padding:0 8px">{t}</span>')
+    body = ''.join(o if o.startswith('<span') else o + '\n' for o in out)
+    return f'<pre style="background:#f5f6fa;color:#191919;border:1px solid #e3e6ee;border-radius:7px;padding:8px;font:8.6pt/1.42 Consolas,monospace;white-space:pre-wrap;margin:0">{body}</pre>'
+
+
+def program_diagram():
+    """The professor's diagram at its original positions, coloured by what was done to each block."""
+    from matplotlib.patches import FancyBboxPatch
+    s, o = MIN.spec(MIN.REAL, MIN.BASE), {b['id']: b for b in MIN.original()['blocks']}
+    name = dict(initialnode1='start', trikv62clearencoder1='clear\nencoders', trikremovefile1='remove\nold log', function9='filter\nsettings',
+                function1='start\nvalues', preconditionalloop2='loop\ni < 9', preconditionalloop1='loop to\npoint i',
+                function6='gyro\nangle', function2='odo-\nmetry', function7='Kalman\nfilter', function5='distance,\nangle',
+                function4='control', trikv6enginesforward1='motor\nM3', trikv6enginesforward2='motor\nM4', timer1='timer\n5 ms',
+                function3='next\npoint', trikwritetofile1='write\nlog', finalnode1='end', cal='loop\n2 s', cal_sum='sum of\ngyro',
+                cal_timer='timer\n10 ms', stop='motors\noff')
+    col = dict(same=('#eceef2', '#8a93a3'), edit=('#fde3d3', '#f47230'), new=('#d3f2e8', '#00a884'), moved=('#dbe8fb', '#257de0'))
+    pos, fig, ax = {}, *plt.subplots(figsize=(13, 6.1))
+    for b in s['blocks']:
+        if b['type'] == 'CommentBlock':
+            continue
+        i = b['id']; x, y = b['x'], -b['y'] * .86
+        x += 12 * (i == 'function2') + 37 * (i == 'function7') + 12 * (i == 'function5')     # even spacing in the drawing
+        pos[i] = (x, y)
+        k = 'new' if i not in o else 'edit' if o[i]['props'] != b['props'] else 'moved' if (o[i]['x'], o[i]['y']) != (b['x'], b['y']) else 'same'
+        f, e = col[k]
+        ax.add_patch(FancyBboxPatch((x - 36, y - 27), 72, 54, boxstyle='round,pad=0,rounding_size=7', fc=f, ec=e, lw=1.6, zorder=3))
+        ax.text(x, y, name[i], ha='center', va='center', fontsize=9.5, zorder=4, linespacing=1.05)
+    for l in s['links']:
+        a, b = (l[0], l[1]) if isinstance(l, list) else (l['from'], l['to'])
+        if a not in pos or b not in pos:
+            continue
+        (x0, y0), (x1, y1) = pos[a], pos[b]
+        ar = dict(arrowstyle='-|>', color='#5b6472', lw=1.2, shrinkA=0, shrinkB=0)
+        if abs(x0 - x1) < 2 or abs(y0 - y1) < 2:
+            sx, sy = np.sign(x1 - x0) * (abs(x1 - x0) >= 2), np.sign(y1 - y0) * (abs(y1 - y0) >= 2)
+            ax.annotate('', (x1 - 36 * sx, y1 - 27 * sy), (x0 + 36 * sx, y0 + 27 * sy), arrowprops=ar, zorder=2)
+        else:                                             # one corner
+            if b == 'function1':   P = [(x0, y0 - 27), (x0, y1), (x1 - 36, y1)]
+            elif a == 'timer1':    P = [(x0 - 36, y0), (x1, y0), (x1, y1 + 27)]
+            elif a == 'cal_timer': P = [(x0 + 36, y0), (x1, y0), (x1, y1 + 27)]
+            elif b == 'timer1':    P = [(x0, y0 + 27), (x0, y1), (x1 + 36, y1)]
+            else:                  P = [(x0 - 36, y0), (x1 + 62, y0), (x1 + 62, y1 - 12), (x1 + 36, y1 - 12)]
+            ax.plot(*zip(*P[:-1]), color='#5b6472', lw=1.2, zorder=1)
+            ax.annotate('', P[-1], P[-2], arrowprops=ar, zorder=2)
+    for n, (k, t) in enumerate([('same', 'original'), ('edit', 'edited'), ('new', 'new'), ('moved', 'moved')]):
+        ax.add_patch(FancyBboxPatch((420 + n * 110, 12), 20, 14, boxstyle='round,pad=0,rounding_size=3', fc=col[k][0], ec=col[k][1], lw=1.4))
+        ax.text(446 + n * 110, 19, t, va='center', fontsize=10.5)
+    ax.set_xlim(-420, 870); ax.set_ylim(-575, 55); ax.set_aspect('equal'); ax.axis('off')
+    return png(fig)
 
 
 def build(out_pdf, work=None):
@@ -202,23 +262,28 @@ The wheel encoders predict the motion, the gyroscope corrects the heading. Then 
 <div style="margin-top:10px">{note('yellow', 'How to check the choice', 'If Q and R are right, about 95 % of the innovations satisfy |ν| ≤ 2√S. Far fewer inside: the filter is overconfident. Always 100 % inside: it is too cautious. This check needs no tape measure.')}</div>''')
 
     # ------------------------------------------------------------------ 5 program
-    add(5, 'The block program', 'kalman_filter.qrs in TRIK Studio (comments omitted)', f'''
-{img(dg.block_diagram(P12.spec(P12.REAL, P12.BASE), ('step', 'upd', 'ctrl'), dg.ROUTES, dg.PORTS))}
+    add(5, 'The program: small edits to the original', 'Trajectory_Kalman_filter_91.qrs', f'''
+{img(program_diagram())}
 <div class="grid g3" style="margin-top:6px">
- {note('blue', 'Top row: start', '<code>init</code> holds every setting (ID, Q, R, P0, bias, pause). Then 2 s standing still gives the gyro bias b0.')}
- {note('orange', 'Middle row: the loop, every 60 ms', '<code>step</code> reads the sensors and predicts, <code>upd</code> corrects with the gyro, <code>ctrl</code> picks the marker and sets the two motors.')}
- {note('gray', 'Bottom row: finish', 'Motors off, then the log is written. <code>full</code> is only a safety limit (5000 rows; a run has about 500).')}
+ {note('green', 'New: 4 blocks', 'Three blocks average the gyro for 2 s at rest. One block stops the motors at the end.')}
+ {note('orange', 'Edited', 'Only lines inside the block. The steering law and the block order are the original ones.')}
+ {note('blue', 'Moved', 'The log is written once after the drive. A write inside the loop once blocked it for 2.1 s.')}
 </div>''')
 
     # ------------------------------------------------------------------ 6 code
-    st = P12.STEP.split('\n'); i = next(k for k, l in enumerate(st) if l.startswith('-- EKF predict'))
-    add(6, 'The filter in code', 'the step and upd blocks', f'''
-<div class="grid g2"><div><h3 style="margin-top:0">step: sensors and prediction</h3>{code(P12.STEP)}</div>
-<div><h3 style="margin-top:0">upd: correction with the gyro</h3>{code(P12.UPDATE)}
-{table(['In the code', 'In the equations'], [
- ['<code>ds, dth</code>', 'Δs, Δθ from the encoders'], ['<code>Qt, Qs</code>', 'σ_θ² and σ_sθ of Q'], ['<code>Rv, Sv</code>', 'R(t) and S'],
- ['<code>innov</code>', 'ν, wrapped to ±180° by atan2'], ['<code>Kx, Ky, Kt</code>', 'the three elements of K'], ['<code>RF</code>', 'wrong wheel radius of T2 (1.05)'], ['<code>QMODE</code>', '0: Q from wheel travel, 1: constant q']])}
-</div></div>''')
+    new_code = {b['id']: b['props'].get('Body', '') for b in MIN.spec(MIN.REAL, MIN.BASE)['blocks']}
+    old_code = {b['id']: b['props'].get('Body', '') for b in MIN.original()['blocks']}
+    add(6, 'What changed in the code', 'orange = new or edited line', f'''
+<div class="grid g2"><div><h3 style="margin-top:0">Kalman filter block</h3>{marked(new_code['function7'], old_code['function7'])}</div>
+<div><h3 style="margin-top:0">Filter settings block</h3>{marked(new_code['function9'], old_code['function9'])}
+{table(['Other edits', 'Why'], [
+ ['inner loop: only <code>distance &gt; threshold</code>', 'the angle test ended every straight leg at once'],
+ ['<code>X_ref, Y_ref</code>: 9 points', 'digits 9 and 1'],
+ ['<code>gyro = gyroscope[2] - bias</code>', 'calibration'],
+ ['<code>r_r</code> for the right wheel', 'T2 changes one number'],
+ ['<code>go * control</code>', '5 s stop for T4']])}
+</div></div>
+{note('gray', 'Same filter as in the recorded drives', 'The drives in this document were recorded with my first, longer program. Fed with those seven logs, this program gives the same x, y, θ, P22 and ν at every step (difference below 1e-13). It has been tested in simulation.')}''')
 
     # ------------------------------------------------------------------ 7 calibration
     add(7, 'Check before driving', 'calibration and loop time', f'''
@@ -387,7 +452,7 @@ The wheel encoders predict the motion, the gyroscope corrects the heading. Then 
  ['Motor polarity differs between the course robots.', 'Tested before the session, <code>PM = 1</code> here.']])}
 <h3>Files in 12_Kalman_filtering/Lab12</h3>
 {table(['File', 'What'], [
- ['<code>kalman_filter.qrs</code>', 'block program (robot); <code>_sim.qrs</code> for the 2D model'], ['<code>Lab12_kalman_filter.ipynb</code>', 'all plots and tables of this document'],
+ ['<code>Trajectory_Kalman_filter_91.qrs</code>', 'the program, edited from the original'], ['<code>kalman_filter.qrs</code>', 'first version, recorded the logs'], ['<code>Lab12_kalman_filter.ipynb</code>', 'all plots and tables of this document'],
  ['<code>kf_replay.py</code>', 'the filter offline, with any Q, R, P0'], ['<code>kf_*.txt</code>', 'logs of the 8 robot runs'], ['<code>README.md</code>', 'results and instructions']])}
 </div></div>''')
 
@@ -423,6 +488,7 @@ def notes(out_pdf, work=None):
 {qa('g', 'How do x and y get corrected if the gyro only measures θ?', 'Through P02 and P12. They store how a heading error has moved x and y, so a heading correction also moves the position.')}
 {qa('y', '98 % inside instead of 95 %. Is that a problem?', 'It is slightly cautious. The assumed R is larger than the error of this gyro: 0.08° measured in 60 s, up to 6° allowed.')}
 {qa('p', 'Why did you repeat two drives?', 'In one the log write blocked the loop for 2.1 s, in the other I turned the robot at the wrong place. Both logs are in <code>extra_runs/</code>.')}
+{qa('g', 'What did you change in my program?', 'Four new blocks: gyro calibration and motors off. The log is written after the drive. The rest are edited lines: Q and R from the assignment, the route, the bias, and the inner loop, which stopped as soon as the robot faced the target. <i>(pages 6–7)</i>')}
 {qa('', 'One T2 tape value is marked uncertain. Why?', 'I read 102 cm first and then gave 112 cm. I could not confirm it, so no conclusion uses it.')}
 </div></div>''', foot, 2)
     render([tidy(p1), tidy(p2)], 'Lab 12: notes for the presentation', out_pdf, None, CSS12, fit=1.4)

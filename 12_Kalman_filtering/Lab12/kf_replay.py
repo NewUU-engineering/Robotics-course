@@ -35,6 +35,8 @@ def wrap(a):
 def load(path):
     """-> (meta dict from the '# k=v' header, dict of numpy columns)."""
     meta, rows = {}, []
+    header = dict(ID=91, QMODE=0, k2=5e-5, q=0.0, RMODE=1, N2=3e-8, SB2=7.6e-7, Rc=0.0, P22_0=3e-4, theta0=0, BIAS_ON=1,
+                  extra_bias=0.0, b0=0.0, GS=1, s=0.0, r=0.042, RF=1.0, B=0.194)   # bias is already removed in that log
     for line in open(path, encoding="utf-8", errors="replace"):
         line = line.strip()
         if line.startswith("#"):
@@ -50,6 +52,8 @@ def load(path):
                 pass                                  # a line cut by a power-off
     n = min(len(r) for r in rows) if rows else 0
     a = np.array([r[:n] for r in rows])
+    if not meta:
+        meta = header
     return meta, {c: a[:, j] for j, c in enumerate(COLS[:n])}
 
 
