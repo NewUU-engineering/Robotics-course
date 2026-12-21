@@ -122,102 +122,22 @@ def kalman_cycle():
     return png(fig)
 
 
-if __name__ == '__main__':
-    for f in (move_to_pose, pure_pursuit, lookahead_search, kalman_cycle):
-        f()
-    print('ok')
-
-
-KIND = {'InitialNode': ('start', '#191919'), 'FinalNode': ('end', '#191919'), 'Function': ('Function', '#dcebfb'),
-        'PreconditionalLoop': ('while', '#fdebb3'), 'Timer': ('Timer', '#fde0cc'), 'TrikRemoveFile': ('remove file', '#eceef1'),
-        'TrikPrintText': ('screen', '#eceef1'), 'TrikWriteToFile': ('write file', '#eceef1'),
-        'TrikV62ClearEncoder': ('clear enc.', '#eceef1'), 'TrikV6EnginesForward': ('motor', '#cdf1e5'),
-        'IfBlock': ('if', '#fbd9e8'), 'FiBlock': ('end if', '#fbd9e8'), 'TrikV6EnginesStop': ('motors off', '#cdf1e5'),
-        'TrikSystem': ('system', '#eceef1')}
-
-
-def block_diagram(spec, highlight=(), routes=None, ports=None):
-    """Schematic of a TRIK block program from its build spec (TRIK Studio positions, y down; right-angle links)."""
-    routes = routes or {}
-    ports = ports or {}
-    blocks = {b['id']: b for b in spec['blocks'] if b['type'] != 'CommentBlock'}
-    W, H, RC = 140, 78, 26
-    fig, ax = plt.subplots(figsize=(13, 5.4))
-
-    def port(b, k):
-        x, y = b['x'], b['y']
-        hw, hh = (RC, RC) if b['type'] in ('InitialNode', 'FinalNode') else (W / 2, H / 2)
-        d = {0.5: (0, -1), 1.5: (1, 0), 2.5: (0, 1), 3.5: (-1, 0)}[k]
-        return np.array([x + d[0] * hw, y + d[1] * hh], float), np.array(d, float)
-
-    for b in blocks.values():
-        kind, fc = KIND.get(b['type'], (b['type'], '#eee'))
-        x, y = b['x'], -b['y']
-        pr = b.get('props', {})
-        sub = {'PreconditionalLoop': pr.get('Condition', ''), 'Timer': pr.get('Delay', '') + ' ms',
-               'TrikV6EnginesForward': pr.get('Ports', '') + ' = ' + pr.get('Power', ''), 'IfBlock': pr.get('Condition', ''),
-               'TrikWriteToFile': pr.get('Text', ''), 'TrikV62ClearEncoder': pr.get('Ports', ''),
-               'TrikV6EnginesStop': pr.get('Mode', '')}.get(b['type'], '')
-        if b['type'] in ('InitialNode', 'FinalNode'):
-            ax.add_patch(Circle((x, y), RC, fc=fc, ec=INK, lw=1, zorder=3))
-            ax.text(x, y - RC - 8, kind, ha='center', va='top', fontsize=7, zorder=4)
-            continue
-        hl = b['id'] in highlight
-        ax.add_patch(matplotlib.patches.FancyBboxPatch((x - W / 2, y - H / 2), W, H, boxstyle='round,pad=0,rounding_size=9',
-                                                       fc=fc, ec=C[1] if hl else '#8a8f98', lw=2.2 if hl else 0.9, zorder=3))
-        ax.text(x, y + 17, b['id'], ha='center', va='center', fontsize=8, fontweight='bold', zorder=4)
-        ax.text(x, y + 1, kind, ha='center', va='center', fontsize=5.8, color='#555', zorder=4)
-        if sub:
-            sub = sub if len(sub) <= 24 else sub[:23] + '…'
-            ax.text(x, y - 18, sub, ha='center', va='center', fontsize=4.9, color='#222', zorder=4, family=MONO)
-
-    for l in spec['links']:
-        if isinstance(l, list):
-            f, t, g, fp, tp = l[0], l[1], (l[2] if len(l) > 2 else ''), None, None
-        else:
-            f, t, g, fp, tp = l['from'], l['to'], l.get('guard', ''), l.get('fromPort'), l.get('toPort')
-        if f not in blocks or t not in blocks:
-            continue
-        a, b = blocks[f], blocks[t]
-        fp, tp = ports.get((f, t), (fp, tp))
-        if fp is None:
-            fp, tp = (1.5, 3.5) if abs(a['y'] - b['y']) < 1 else ((2.5, 0.5) if b['y'] > a['y'] else (0.5, 2.5))
-        p, dp = port(a, fp); q, dq = port(b, tp)
-        if (f, t) in routes:
-            via = [np.array(w, float) for w in routes[(f, t)]]
-            pts = [p] + via + ([] if routes.get((f, t, 'ends_on_box')) else [q])
-        elif dp[0] == 0 and dq[0] == 0:
-            if abs(p[0] - q[0]) < 1:
-                pts = [p, q]
-            else:
-                lane = min(p[1], q[1]) - 30 if dp[1] < 0 and dq[1] < 0 else p[1] + 30 * dp[1]
-                pts = [p, np.array([p[0], lane]), np.array([q[0], lane]), q]
-        elif dp[0] == 0:
-            pts = [p, np.array([p[0], q[1]]), q]
-        elif dq[0] == 0:
-            pts = [p, np.array([q[0], p[1]]), q]
-        else:
-            if abs(p[1] - q[1]) < 1:
-                pts = [p, q]
-            else:
-                mx = (p[0] + q[0]) / 2
-                pts = [p, np.array([mx, p[1]]), np.array([mx, q[1]]), q]
-        P = np.array(pts); P[:, 1] *= -1
-        ax.plot(P[:-1, 0].tolist() + [P[-1, 0]], P[:-1, 1].tolist() + [P[-1, 1]], color='#6b7280', lw=0.9, zorder=2)
-        ax.annotate('', xy=P[-1], xytext=P[-1] - (P[-1] - P[-2]) / max(np.linalg.norm(P[-1] - P[-2]), 1) * 14,
-                    arrowprops=dict(arrowstyle='-|>', color='#6b7280', lw=0.9, shrinkA=0, shrinkB=0), zorder=2)
-        if g:
-            m = (P[0] + P[1]) / 2
-            vert = abs(P[1, 0] - P[0, 0]) < 1
-            ax.text(m[0] + (5 if vert else 0), m[1] + (0 if vert else 6), g, fontsize=5.8, color=C[1], zorder=5,
-                    ha='left' if vert else 'center', va='center' if vert else 'bottom')
-    xs = [b['x'] for b in blocks.values()]; ys = [-b['y'] for b in blocks.values()]
-    ax.set_xlim(min(xs) - 115, max(xs) + 90); ax.set_ylim(min(ys) - 60, max(ys) + 75)
-    ax.set_aspect('equal'); ax.axis('off')
+def digits_poses(X, Y, IN, OUT, start=(0, 0, 0)):
+    """the digits as poses, drawn upright: x of the start frame points up the page. blue = heading on arrival, orange = heading to leave with"""
+    fig, ax = plt.subplots(figsize=(5.4, 5.0))
+    P = [(start[0], start[1])] + list(zip(X, Y)); up = lambda x, y: (-y, x)
+    U = np.array([up(*p) for p in P])
+    ax.plot(U[:, 0], U[:, 1], color='#c9ced6', lw=9, solid_capstyle='round', solid_joinstyle='round', zorder=1)
+    for k in range(len(U) - 1):
+        m = (U[k] * .42 + U[k + 1] * .58); d = U[k + 1] - U[k]; d = d / np.hypot(*d)
+        ax.annotate('', m + d * .012, m - d * .012, arrowprops=dict(arrowstyle='-|>', color='#7a8494', lw=1.4), zorder=2)
+    robot(ax, *U[0], np.pi / 2, size=.05, color='#d9d9d9'); ax.text(U[0][0] + .045, U[0][1] - .012, 'start\n(0, 0, 0°)', fontsize=9, va='center')
+    for k, (p, a, b) in enumerate(zip(U[1:], IN, OUT)):
+        for ang, c, l in ((a, C[0], .085), (b, C[1], .085)):
+            t = ang + np.pi / 2
+            ax.annotate('', p + l * np.array([np.cos(t), np.sin(t)]), p, arrowprops=dict(arrowstyle='-|>', color=c, lw=2.4, shrinkA=0, shrinkB=0), zorder=4)
+        ax.add_patch(Circle(p, .021, fc=INK, zorder=6)); ax.text(*p, str(k), color='w', fontsize=9, fontweight='bold', ha='center', va='center', zorder=7)
+    ax.plot([], [], color=C[0], lw=2.4, label='arrive with (Theta_ref)'); ax.plot([], [], color=C[1], lw=2.4, label='leave with (Theta_out)')
+    ax.legend(loc='upper center', bbox_to_anchor=(.5, -.02), ncol=2, frameon=False, fontsize=9)
+    ax.set_aspect('equal'); ax.set_xlim(-.45, .45); ax.set_ylim(-.12, .72); ax.axis('off')
     return png(fig)
-
-
-ROUTES = {('cal_tick', 'cal'): [(1020, 65), (885, 65), (885, 40)], ('cal_tick', 'cal', 'ends_on_box'): True,
-          ('clr', 'loop'): [(1360, 70), (-100, 70), (-100, 300)]}
-PORTS = {('cal_tick', 'cal'): (0.5, 2.5), ('clear', 'fi'): (0.5, 2.5), ('clr', 'loop'): (2.5, 3.5),
-         ('tick', 'loop'): (0.5, 0.5), ('loop', 'stop'): (2.5, 3.5), ('inc', 'la'): (3.5, 0.5)}

@@ -152,6 +152,7 @@ def lab14(real=False, Ld=None, v=None, path=None, init_extra=''):
     p.replace(init, 'K_pow = 200.0;', 'K_pow = %s;' % ('150.0' if real else '372.0'))
     p.replace(init, '(calibrate!)', '= 1 / (r * G)')
     p.replace(init, 'last_seg = 3; ', 'last_seg = %d; ' % (X.count(',') - 1))
+    p.append(init, 'control_l = 0.0;  -- number type, needed to generate the robot code\ncontrol_r = 0.0;')
     if init_extra:
         p.append(init, init_extra)
     law = p.find('Function', 'kappa = 2')
@@ -203,7 +204,7 @@ def lab15_view(real=False):
     start = p.find('InitialNode'); end = p.find('FinalNode')
     p.unlink(start, end); p.move(start, -125, 50); p.move(end, 0, 550)
     init = F(-125, 200, 'w = 240;\nh = 280;\nscale = 0.5;          -- pixels per cm\nwaitTimer = 500;      -- ms\n'
-                        'moveControl = 0;\nspeed = %s;          -- motor power, %%%s'
+                        'moveControl = 0;\ndata = {0};           -- the scan: a list of numbers\nspeed = %s;          -- motor power, %%%s'
              % (('0', ' (0: stand still, turn the robot by hand)') if real else ('100', '')))
     loop = p.add('PreconditionalLoop', 0, 200, name='Loop', Condition='buttonUp == 0')
     move = F(100, 200, 'moveControl = moveControl + 1;\npower = speed * sgn(sin(moveControl / 2));   -- forward, then back')
@@ -215,10 +216,11 @@ def lab15_view(real=False):
     lp = p.add('PreconditionalLoop', 700, 200, name='Loop', Condition='i < 360')
     pt = F(800, 200, 'distance = data[i];            -- cm, 0 = nothing seen\ntheta = i * pi / 180;\nx = distance * cos(theta);\n'
                      'y = distance * sin(theta);\nx_px = min(w - 1, max(0, floor(x * scale + w / 2)));\n'
-                     'y_px = min(h - 1, max(0, floor(y * scale + h / 2)));\ni = i + 1;')
+                     'y_px = min(h - 1, max(0, floor(y * scale + h / 2)));')
     cond = p.add('IfBlock', 900, 200, name='If', Condition='distance > 0')
     px = p.add('TrikDrawPixel', 1000, 200, name='Draw Pixel', XCoordinatePix='x_px', YCoordinatePix='y_px', Redraw='false')
-    fi = p.add('FiBlock', 1000, 325, name='Fi')
+    fi = p.add('FiBlock', 900, 325, name='Fi')
+    nxt = F(800, 325, 'i = i + 1;')
     line = p.add('TrikDrawLine', 700, 425, name='Draw Line', X1CoordinateLine='w / 2', Y1CoordinateLine='h / 2',
                  X2CoordinateLine='w', Y2CoordinateLine='h / 2', Redraw='true')
     tick = p.add('Timer', 300, 425, name='Timer', Delay='waitTimer')
@@ -228,8 +230,8 @@ def lab15_view(real=False):
     p.link(start, init); p.link(init, loop); p.link(loop, move, 'iteration')
     for a, b in ((move, m3), (m3, m4), (m4, clear), (clear, read), (read, zero), (zero, lp)):
         p.link(a, b)
-    p.link(lp, pt, 'iteration'); p.link(pt, cond); p.link(cond, px, 'true'); p.link(cond, fi, 'false', ports=(2.5, 3.75))
-    p.link(px, fi); p.link(fi, lp, ports=(3.25, 2.75)); p.link(lp, line, ports=(2.25, 0.5)); p.link(line, tick)
+    p.link(lp, pt, 'iteration'); p.link(pt, cond); p.link(cond, px, 'true'); p.link(cond, fi, 'false')
+    p.link(px, fi, ports=(2.5, 1.5)); p.link(fi, nxt); p.link(nxt, lp, ports=(3.5, 2.75)); p.link(lp, line, ports=(2.25, 0.5)); p.link(line, tick)
     p.link(tick, loop, ports=(3.5, 2.75))
     st = p.add('TrikV6EnginesStop', 0, 475, name='Stop Motors', Mode='brake', Ports='M3, M4')
     p.link(loop, st, ports=(2.25, 0.5)); p.link(st, end)
@@ -249,7 +251,7 @@ def lab15_map(real=False, poses=None):
     p.seed, p.n = 'lab15map', 0
     init = p.find('Function', 'arrived = 0;\n')
     p.append(init, '-- lidar: direction of the numbers (-1 clockwise), angle of number 0, place on the robot\n'
-                   'l_sign = -1;\nl_zero = 0.0;    -- rad\nl_x = %s;      -- m in front of the wheel axle\n'
+                   'scan = {0};\nl_sign = -1;\nl_zero = 0.0;    -- rad\nl_x = %s;      -- m in front of the wheel axle\n'
                    '-- map on the robot screen\nx_scr = 120;\ny_scr = 160;\nscale = 40;       -- pixels per metre'
              % ('0.05' if real else '0.135'))
     p.replace(init, 'v_min = 20;', 'v_min = 20;\nv_max = %d;' % (50 if real else 90))
@@ -279,19 +281,21 @@ def lab15_map(real=False, poses=None):
     A = lambda typ, x, y, **kw: p.add(typ, x, y, sub, **kw)
     a = [A('InitialNode', 0, 0, name='Initial Node'),
          A('TrikV6EnginesStop', 0, 100, name='Stop Motors', Mode='brake', Ports='M3, M4'),
+         A('TrikWriteToFile', 125, 100, name='Write to File', File='trajectory_data.txt', Text='str'),
          A('TrikReadLidar', 0, 200, name='Read Lidar', variable='scan'),
-         A('Function', 0, 300, name='Function', Init='false', Body='j = 0;\nstr = i .. "," .. x .. "," .. y .. "," .. course;\n-- pose of this scan'),
+         A('Function', 0, 300, name='Function', Init='false', Body='str = "";      -- the drive log is saved here, while the robot stands\nj = 0;\nline = i .. "," .. x .. "," .. y .. "," .. course;\n-- pose of this scan'),
          A('PreconditionalLoop', 0, 425, name='Loop', Condition='j < 360')]
     pt = A('Function', 125, 425, name='Function', Init='false',
-           Body='d = scan[j];                     -- distance, cm (0 = nothing seen)\nstr = str .. "," .. d;\n'
+           Body='d = scan[j];                     -- distance, cm (0 = nothing seen)\nline = line .. "," .. d;\n'
                 'beam = course + l_zero + l_sign * j * pi / 180;\n'
                 'x_m = x + l_x * cos(course) + d / 100 * cos(beam);   -- the hit point in the room\n'
-                'y_m = y + l_x * sin(course) + d / 100 * sin(beam);\nj = j + 1;')
+                'y_m = y + l_x * sin(course) + d / 100 * sin(beam);')
     cond = A('IfBlock', 250, 425, name='If', Condition='d > 0')
     px = A('TrikDrawPixel', 375, 425, name='Draw Pixel', XCoordinatePix='floor(x_scr - y_m * scale)',
            YCoordinatePix='floor(y_scr - x_m * scale)', Redraw='false')
-    fi = A('FiBlock', 375, 550, name='Fi')
-    b = [A('TrikWriteToFile', 0, 650, name='Write to File', File='map_data.txt', Text='str .. "\\n"'),
+    fi = A('FiBlock', 250, 550, name='Fi')
+    nxt = A('Function', 125, 550, name='Function', Init='false', Body='j = j + 1;')
+    b = [A('TrikWriteToFile', 0, 650, name='Write to File', File='map_data.txt', Text='line .. "\\n"'),
          A('TrikPrintText', 0, 750, name='Print Text', PrintText='"scan " .. i', Evaluate='true', XCoordinateText='1',
            YCoordinateText='1', FontSize='20', Redraw='true'),
          A('Function', 0, 850, name='Function', Init='false', Body='prev_time = time();   -- the scan time must not be integrated by the gyro'),
@@ -301,7 +305,7 @@ def lab15_map(real=False, poses=None):
     for u, v in zip(a, a[1:]):
         p.link(u, v)
     p.link(a[-1], pt, 'iteration'); p.link(pt, cond); p.link(cond, px, 'true')
-    p.link(cond, fi, 'false', ports=(2.5, 3.75)); p.link(px, fi); p.link(fi, a[-1], ports=(3.25, 2.75))
+    p.link(cond, fi, 'false'); p.link(px, fi, ports=(2.5, 1.5)); p.link(fi, nxt); p.link(nxt, a[-1], ports=(3.5, 2.75))
     p.link(a[-1], b[0], ports=(2.25, 0.5))
     for u, v in zip(b, b[1:]):
         p.link(u, v)

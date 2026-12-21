@@ -67,7 +67,7 @@ def one(name):
     with tempfile.TemporaryDirectory() as tmp:
         prog = Path(tmp) / (name + '.qrs'); build().save(prog)
         work = Path(tmp) / 'work'; csv = Path(tmp) / 'truth.csv'
-        res = subprocess.run(SIM + ['run', str(prog), '--mode', 'diagram', '--timeout', '240', '--workdir', str(work),
+        res = subprocess.run(SIM + ['run', str(prog), '--mode', 'diagram', '--timeout', '400', '--workdir', str(work),
                                     '--csv', str(csv)], capture_output=True, text=True)
         logs = [f for f in work.glob('*_data.txt')] if work.exists() else []
         if not logs or not csv.exists():

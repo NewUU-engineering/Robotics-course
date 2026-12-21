@@ -203,7 +203,7 @@ SUB = re.compile(r'(?<![A-Za-z0-9_])(k|K|τ|λ|θ|L|ω|T|v|x|y|κ|ν)_(ρ|α|β|
 
 def subscripts(doc):
     # k_ρ -> k<sub>ρ</sub> outside <pre>, <code> and attribute values
-    parts = re.split(r'(<pre.*?</pre>|<code>.*?</code>|<[^>]+>)', doc, flags=re.S)
+    parts = re.split(r'(<svg.*?</svg>|<pre.*?</pre>|<code>.*?</code>|<[^>]+>)', doc, flags=re.S)
     return ''.join(x if x.startswith('<') else SUB.sub(r'\1<sub>\2</sub>', x) for x in parts)
 
 
