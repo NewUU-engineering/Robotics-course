@@ -10,7 +10,7 @@ body { font-size: 11pt; line-height: 1.42; }
 .lead { font-size: 12.5pt; } h3 { font-size: 12pt; } h4 { font-size: 11.2pt; }
 table.t { font-size: 10pt; } table.t th { font-size: 9.2pt; text-transform: none; letter-spacing: 0; }
 table.t td.r { white-space: nowrap; } .nb { white-space: nowrap; } table.t td { padding: 4px 6px; }
-.grid { align-items: start; } .g21 { grid-template-columns: 1.9fr 1fr; } .g12 { grid-template-columns: 1fr 1.9fr; }
+.grid { align-items: start; } .g21 { grid-template-columns: 1.9fr 1fr; } .g12 { grid-template-columns: 1fr 1.9fr; } .g53 { grid-template-columns: 1.6fr 1fr; } .g32 { grid-template-columns: 1.35fr 1fr; } .g4 { grid-template-columns: repeat(4, 1fr); }
 .small { font-size: 10pt; } .formula { font-size: 12pt; } .formula .lbl { font-size: 9pt; }
 code, .mono { font-size: 9.6pt; } pre.code { font-size: 8.8pt; } .cap { font-size: 9pt; }
 .ph h2 { font-size: 19pt; } .step .box { height: 74px; } .step .box span { font-size: 8.6pt; } .step .cap { font-size: 9pt; }
@@ -71,7 +71,7 @@ class Program:
 
     def card(self, num, typ, contains, title, text='', key='Body', start=None, stop=None, pt=8.6, extra=''):
         """one block: number, icon, name, original/edited/new, its code (changed lines orange), a plain explanation"""
-        new, old, st = self.text(typ, contains, key)
+        new, old, st = self.text(typ, contains, key) if key else ('', '', self.st.get(self.find(typ, contains), 'same'))
         lines = [l for l in new.split('\n')]
         if start:
             i = next(k for k, l in enumerate(lines) if start in l); lines = lines[i:]

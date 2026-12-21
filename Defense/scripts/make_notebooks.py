@@ -276,7 +276,7 @@ for a, c, (n, f) in zip(axs, C, OPT.items()):
     a.plot(*page(XP, YP), '--', color=INK, lw=1, label='reference'); a.plot(*page(tr.x, tr.y), color=c, label='robot (2D model)')
     a.set_aspect('equal'); a.set_title(n); a.set_xlabel('−y (m)')
     e = np.hypot(d.x.iloc[-1] - tr.x.iloc[-1], d.y.iloc[-1] - tr.y.iloc[-1])
-    rows.append({'corners': n, **metrics(tr.x, tr.y, tr.t), 'EKF − true at the end (cm)': 100 * e})
+    rows.append({'corners': n, **metrics(tr.x, tr.y, d.t_s), 'EKF − true at the end (cm)': 100 * e})
 axs[0].set_ylabel('x (m)'); axs[0].legend(loc='lower right'); plt.tight_layout(); plt.show()
 CORN = pd.DataFrame(rows); print(CORN.round(1).to_string(index=False))
 """)

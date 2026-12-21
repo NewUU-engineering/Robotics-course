@@ -15,7 +15,8 @@ LAB13 = [('InitialNode', '', 'start', 'r', None), ('TrikV62ClearEncoder', '', 'c
     ('TrikV6EnginesStop', '', 'motors off', 'l', 16), ('TrikWriteToFile', '', 'write the log', 'l', 17), ('FinalNode', '', 'end', 'l', None)]
 
 LAB14 = [('InitialNode', '', 'start', 'r', None), ('TrikV62ClearEncoder', '', 'clear encoders', 'r', None),
-         ('TrikRemoveFile', '', 'remove the old log', 'r', None), ('Function', 'P02 = 0.0', 'filter start\nvalues: P, Q, R', 'r', 1)] + CAL + [
+         ('TrikRemoveFile', '', 'remove the old log', 'r', None), ('Function', 'P02 = 0.0', 'filter start\nvalues: P, Q, R', 'r', 1),
+         ('Loop', '', 'repeat\n100 times', 't', None)] + CAL[1:] + [
     ('Function', 'last_seg = ', 'settings:\nrobot, path,\nlookahead', 'b', 3), ('PreconditionalLoop', 'last_seg', 'until the\nend of path', 't', 4),
     ('Function', 'gyroscope[2] - g_gd', 'gyro\ncourse', 'b', 5), ('Function', 'theta_l = encoder4', 'odometry', 't', 6),
     ('Function', 'ds = path - prev_path', 'Kalman\nfilter', 'b', 7), ('Subprogram', '', 'pure\npursuit', 'b', 8),

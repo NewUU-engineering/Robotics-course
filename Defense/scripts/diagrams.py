@@ -141,3 +141,25 @@ def digits_poses(X, Y, IN, OUT, start=(0, 0, 0)):
     ax.legend(loc='upper center', bbox_to_anchor=(.5, -.02), ncol=2, frameon=False, fontsize=9)
     ax.set_aspect('equal'); ax.set_xlim(-.45, .45); ax.set_ylim(-.12, .72); ax.axis('off')
     return png(fig)
+
+
+def odometry():
+    """an arc driven by two wheels: left short, right long, the middle is the path"""
+    fig, ax = plt.subplots(figsize=(6.0, 3.6)); a = np.linspace(0, np.radians(50), 60); R, b = 1.5, .3
+    for rad, c, w, t, at, ha in ((R - b, C[1], 2.6, 'left wheel: r · $\\theta_l$', (-.02, .47), 'left'), (R, INK, 3.2, 'middle = path', None, ''), (R + b, C[0], 2.6, 'right wheel: r · $\\theta_r$', (1.12, -.22), 'left')):
+        ax.plot(rad * np.sin(a), R - rad * np.cos(a), color=c, lw=w, ls='-' if rad != R else '--')
+        if at:
+            ax.text(*at, t, color=c, fontsize=11, ha=ha, va='center')
+    ax.text(.52, .02, 'path', color=INK, fontsize=11, fontweight='bold')
+    for ang, col in ((0, '#d9d9d9'), (a[-1], '#cfe3fa')):
+        c = np.array([R * np.sin(ang), R - R * np.cos(ang)]); n = np.array([-np.sin(ang), np.cos(ang)])
+        ax.plot(*np.c_[c - b * n, c + b * n], color=INK, lw=2.2, zorder=4)
+        for s_ in (-1, 1):
+            q = c + s_ * b * n; d = .09 * np.array([np.cos(ang), np.sin(ang)]); ax.plot(*np.c_[q - d, q + d], color=INK, lw=7, solid_capstyle='butt', zorder=5)
+        robot(ax, *c, ang, size=.12, color=col)
+    ax.annotate('', (-.17, -b), (-.17, b), arrowprops=dict(arrowstyle='<->', color=MUTED, lw=1.2)); ax.text(-.25, 0, 'B', fontsize=13, fontweight='bold', color=MUTED, ha='right', va='center')
+    e = np.array([R * np.sin(a[-1]), R - R * np.cos(a[-1])]); ax.plot([e[0], e[0] + .55], [e[1], e[1]], color=MUTED, lw=1, ls=':'); arrow(ax, *e, a[-1], .5, color=C[2])
+    angle_arc(ax, *e, 0, a[-1], .32, C[2], 'Δθ', loff=1.32)
+    ax.text(-.3, 1.0, 'right wheel rolls further than the left one\n→ the robot turns left, θ grows', fontsize=10)
+    ax.set_xlim(-.4, 2.1); ax.set_ylim(-.42, 1.15); ax.set_aspect('equal'); ax.axis('off')
+    return png(fig)
