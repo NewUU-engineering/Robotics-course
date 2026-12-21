@@ -163,3 +163,36 @@ def odometry():
     ax.text(-.3, 1.0, 'right wheel rolls further than the left one\n→ the robot turns left, θ grows', fontsize=10)
     ax.set_xlim(-.4, 2.1); ax.set_ylim(-.42, 1.15); ax.set_aspect('equal'); ax.axis('off')
     return png(fig)
+
+
+def beam_to_room():
+    """robot pose + lidar offset + beam -> point in the room frame"""
+    fig, ax = plt.subplots(figsize=(6.2, 4.4)); th = np.radians(25); j = np.radians(50); x, y = .55, .35; lx, d = .28, 1.05
+    arrow(ax, 0, 0, 0, 1.95); arrow(ax, 0, 0, np.pi / 2, 1.45); ax.text(1.97, -.02, 'x', fontsize=11, va='center'); ax.text(0, 1.49, 'y', fontsize=11, ha='center')
+    ax.text(.03, -.1, 'start (0, 0)', fontsize=9, color=MUTED)
+    L = np.array([x + lx * np.cos(th), y + lx * np.sin(th)]); b = th - j; H = L + d * np.array([np.cos(b), np.sin(b)])
+    ax.plot([x, x], [0, y], color=MUTED, lw=1, ls=':'); ax.plot([0, x], [y, y], color=MUTED, lw=1, ls=':')
+    robot(ax, x, y, th, size=.15); ax.text(x - .06, y + .13, '(x, y)', fontsize=10, color=C[0], ha='right', fontweight='bold')
+    ax.plot([x, x + .75], [y, y], color=MUTED, lw=1, ls='--'); arrow(ax, x, y, th, 1.0, color=C[0]); angle_arc(ax, x, y, 0, th, .42, C[0], '')
+    ax.annotate('course', (x + .41, y + .07), (x + .3, y - .24), fontsize=11, color=C[0], fontweight='bold', arrowprops=dict(arrowstyle='-', color=C[0], lw=1))
+    ax.plot(*L, 'o', color=C[2], ms=9, zorder=7); ax.annotate('lidar, l_x in front\nof the axle', L, (L[0] - .32, L[1] + .42), fontsize=9.5, color=C[2], arrowprops=dict(arrowstyle='-', color=C[2], lw=1))
+    ax.plot(*np.c_[L, H], color=C[1], lw=2); ax.text(*(L + .55 * (H - L) + [.02, .06]), 'd', color=C[1], fontsize=14, fontweight='bold')
+    angle_arc(ax, *L, th, b, .34, C[1], 'j°', loff=1.3)
+    ax.plot([1.45, 2.05], [-.42, .28], color=INK, lw=6, solid_capstyle='butt'); ax.text(1.98, .33, 'wall', fontsize=10); ax.plot(*H, 'o', color=C[1], ms=9, zorder=7)
+    ax.text(H[0] - .06, H[1] - .16, '(x_m, y_m)', color=C[1], fontsize=10, ha='right', fontweight='bold')
+    ax.set_xlim(-.15, 2.25); ax.set_ylim(-.5, 1.6); ax.set_aspect('equal'); ax.axis('off')
+    return png(fig)
+
+
+def ray_cells():
+    """one beam through the cells of the occupancy grid"""
+    fig, ax = plt.subplots(figsize=(6.4, 3.0)); n, m = 12, 5; a, b = np.array([.5, .6]), np.array([10.4, 3.7])
+    hit = (int(b[0]), int(b[1])); cells = {(int(q[0]), int(q[1])) for q in (a + t * (b - a) for t in np.linspace(0, 1, 800))} - {hit}
+    for i in range(n):
+        for k in range(m):
+            ax.add_patch(plt.Rectangle((i, k), 1, 1, fc='#d9f3ea' if (i, k) in cells else '#262b33' if (i, k) == hit else '#eceff3', ec='w', lw=1.6))
+            t = '−0.41' if (i, k) in cells else '+0.85' if (i, k) == hit else '0'
+            ax.text(i + .5, k + .22, t, ha='center', fontsize=7.6, color='#00735a' if (i, k) in cells else 'w' if (i, k) == hit else '#a4abb6')
+    ax.plot(*np.c_[a, b], color=C[1], lw=2); ax.plot(*b, 'o', color=C[1], ms=7); robot(ax, *a, np.arctan2(3.1, 9.9), size=.4)
+    ax.set_xlim(-.1, n + .1); ax.set_ylim(-.1, m + .1); ax.set_aspect('equal'); ax.axis('off')
+    return png(fig)

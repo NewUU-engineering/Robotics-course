@@ -660,7 +660,7 @@ The lidar turns and measures 360 distances, one per degree. In the 2D model the 
 whose y axis points down, which is the same thing). `0` means nothing in range.
 """)
     code(r"""
-LIDAR = dict(sign=-1, zero=0.0, lx=0.135)       # direction of the numbers, angle of number 0 (rad), lidar in front of the axle (m)
+LIDAR = dict(sign=-1, zero=0.0, lx=0.135, per_m=100)   # direction of the numbers, angle of number 0 (rad), lidar in front of the axle (m), numbers per metre
 
 def scans(name):
     txt = fetch(name)
@@ -689,7 +689,7 @@ def points(M, L=LIDAR, pose=None):
     P = M[:, 1:4] if pose is None else pose; out = []
     for (x, y, th), d in zip(P, M[:, 4:]):
         b = th + L['zero'] + L['sign'] * np.radians(np.arange(360)); ok = d > 0
-        out.append(np.c_[x + L['lx'] * np.cos(th) + d / 100 * np.cos(b), y + L['lx'] * np.sin(th) + d / 100 * np.sin(b)][ok])
+        out.append(np.c_[x + L['lx'] * np.cos(th) + d / L['per_m'] * np.cos(b), y + L['lx'] * np.sin(th) + d / L['per_m'] * np.sin(b)][ok])
     return out
 
 def wall_error(P):
@@ -733,7 +733,7 @@ def grid(M, L=LIDAR, box=None, pose=None, rmax=4.5):
     for (x, y, th), dist in zip(P, M[:, 4:]):
         x0, y0 = x + L['lx'] * np.cos(th), y + L['lx'] * np.sin(th)
         for j in np.nonzero(dist > 0)[0]:
-            b, r = th + L['zero'] + L['sign'] * np.radians(j), dist[j] / 100
+            b, r = th + L['zero'] + L['sign'] * np.radians(j), dist[j] / L['per_m']
             s = np.arange(0, r, CELL / 2); I = np.c_[(y0 + s * np.sin(b) - box[2]) // CELL, (x0 + s * np.cos(b) - box[0]) // CELL].astype(int)
             hit = (int((y0 + r * np.sin(b) - box[2]) // CELL), int((x0 + r * np.cos(b) - box[0]) // CELL))
             for c in {tuple(q) for q in I} - {hit}:
@@ -773,10 +773,10 @@ print(pd.DataFrame(rows, columns=['pose', 'median distance to the wall (cm)', '9
 ## 6. Real robot
 
 Pull `map_data.txt` and `trajectory_data.txt` from the robot and save them next to the notebook as `map_real.txt` and `mapping_real.txt`. Put the measured
-`l_x` (lidar in front of the wheel axle) into `LIDAR_REAL`; `sign` and `zero` come from the check with `lidar_91.qrs` (README).
+`l_x` (lidar in front of the wheel axle) into `LIDAR_REAL`; `sign`, `zero` and `per_m` come from the check with `lidar_91.qrs` (README).
 """)
     code(r"""
-LIDAR_REAL = dict(sign=-1, zero=0.0, lx=0.05)
+LIDAR_REAL = dict(sign=-1, zero=0.0, lx=0.05, per_m=100)     # per_m = 1000 if the lidar counts in mm
 
 def robot_map(fmap, title):
     M = scans(fmap)

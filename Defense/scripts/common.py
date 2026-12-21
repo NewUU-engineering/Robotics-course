@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parents[2]
 LAB12 = REPO / "12_Kalman_filtering" / "Lab12"
 LAB13 = REPO / "13_Move-to-pose+Obstacle_avoidance" / "Lab13"
 LAB14 = REPO / "14_Pure_pursuit_control" / "Lab14"
+LAB15 = REPO / "15_Mapping" / "Lab15"
 
 C = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17']
 INK, MUTED = '#191919', '#666666'
