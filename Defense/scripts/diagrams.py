@@ -196,3 +196,35 @@ def ray_cells():
     ax.plot(*np.c_[a, b], color=C[1], lw=2); ax.plot(*b, 'o', color=C[1], ms=7); robot(ax, *a, np.arctan2(3.1, 9.9), size=.4)
     ax.set_xlim(-.1, n + .1); ax.set_ylim(-.1, m + .1); ax.set_aspect('equal'); ax.axis('off')
     return png(fig)
+
+
+def filter_steps(sets=(('Lab 13: Q = 4e-4, R = 2.5e-5', 1e-4, 4e-4, 2.5e-5), ('Lab 14: Q = 0.02, R = 0.073', 0.01, 0.02, 0.073)), n=8):
+    """P22 before and after every update and the gain K22, first passes of both labs"""
+    fig, axs = plt.subplots(2, 2, figsize=(8.6, 4.1), sharex=True)
+    for k, (name, P, Q, R) in enumerate(sets):
+        T, V, Kk = [0], [P], []
+        for i in range(1, n + 1):
+            Pm = P + Q; K = Pm / (Pm + R); P = (1 - K) * Pm
+            T += [i - 0.12, i + 0.12]; V += [Pm, P]; Kk.append(K)
+        a = axs[0, k]; a.plot(T, V, color=C[0], lw=1.6); a.plot(T[1::2], V[1::2], 'o', color=C[1], ms=5, label='after the prediction, P⁻')
+        a.plot(T[2::2], V[2::2], 'o', color=C[2], ms=5, label='after the update, P'); a.set_title(name, fontsize=10); a.set_ylabel('P22 (rad²)'); a.set_ylim(0, max(V) * 1.45)
+        a.legend(fontsize=8, frameon=False, loc='upper right', ncol=2)
+        b = axs[1, k]; b.plot(range(1, n + 1), Kk, 'o-', color=C[0], lw=1.6, ms=5); b.set_ylim(0, 1.08); b.set_ylabel('K22'); b.set_xlabel('pass'); b.set_xticks(range(0, n + 1))
+        b.annotate(f'{Kk[-1]:.3f}', (n, Kk[-1]), xytext=(0, -14), textcoords='offset points', ha='center', fontsize=9)
+    for a in axs.flat:
+        a.spines[['top', 'right']].set_visible(False); a.grid(alpha=.3)
+    fig.tight_layout()
+    return png(fig)
+
+
+def gain_curve():
+    """final gain K22 as a function of Q/R"""
+    q = np.logspace(-4, 3, 300); f = lambda q: (lambda p: p / (1 + p))((q + np.sqrt(q * q + 4 * q)) / 2)
+    fig, a = plt.subplots(figsize=(5.2, 2.7))
+    a.semilogx(q, f(q), color=C[0], lw=2)
+    for v, t, dy in ((16, 'Lab 13\nQ/R = 16, K = 0.94', -24), (0.02 / 0.073, 'Lab 14\nQ/R = 0.27, K = 0.40', -8)):
+        a.plot(v, f(v), 'o', color=C[1], ms=7); a.annotate(t, (v, f(v)), xytext=(12, dy), textcoords='offset points', ha='left', va='center', fontsize=9)
+    a.text(1.4e-4, .13, 'trust the encoders', fontsize=8.5, color=MUTED); a.text(900, .5, 'trust the gyro', fontsize=8.5, color=MUTED, ha='right')
+    a.set_xlabel('Q / R'); a.set_ylabel('final K22'); a.set_ylim(0, 1.05); a.spines[['top', 'right']].set_visible(False); a.grid(alpha=.3)
+    fig.tight_layout()
+    return png(fig)
