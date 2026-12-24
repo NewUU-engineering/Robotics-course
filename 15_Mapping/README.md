@@ -18,6 +18,7 @@ Everything runs in the **TRIK Studio 2D model** (simulation only). The robot pro
 ### 2. The field: the last two digits of your student ID
 
 Draw the last two digits of your student ID with walls and connect them into one closed field.
+![Sample map 9 0 digits](image/Map_90.png)
 
 | Rule | Value |
 |---|---|
