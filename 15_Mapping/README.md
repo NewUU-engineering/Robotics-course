@@ -36,7 +36,7 @@ The robot drives through every corridor, goes around at least one island, and re
 
 ### 3. Data to record
 
-Encoders, gyro, lidar, time; accelerometer optional.
+Encoders, gyro, lidar, time; accelerometer optional. Add the realistic noise for all sensors to the simulation.
 
 ### 4. Landmarks: wall corners from a lidar scan
 
