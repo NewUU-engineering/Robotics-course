@@ -11,11 +11,57 @@ sys.path.insert(0, str(HERE.parent / ".github" / "reviewer"))
 MARKER = re.compile(r"<!-- lab-review report=([0-9a-f]{64}) verdict=(accept|revise) -->\s*")
 
 
+def obj(**properties):
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+TEXT = {"type": "string"}
+LIST = {"type": "array", "items": TEXT}
+REVIEW_SCHEMA = obj(verdict={"type": "string", "enum": ["accept", "revise"]}, comment=TEXT)
+GRADE_SCHEMA = obj(report_score={"type": "number"}, covered=LIST, missing=LIST, concerns=LIST, questions=LIST)
+
+
+def provider():
+    """Claude if there is an Anthropic key (or LLM_PROVIDER=claude), else Gemini, else None."""
+    chosen = os.getenv("LLM_PROVIDER")
+    if chosen:
+        return chosen
+    if os.getenv("ANTHROPIC_API_KEY"):
+        return "claude"
+    return "gemini" if os.getenv("GEMINI_API_KEY") else None
+
+
+def ask_claude(prompt, schema):
+    import anthropic
+
+    with anthropic.Anthropic().beta.messages.stream(
+        model=os.getenv("CLAUDE_MODEL") or "claude-opus-5-6",
+        max_tokens=16000,
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        messages=[{"role": "user", "content": prompt}],
+    ) as stream:
+        response = stream.get_final_message()
+    if response.stop_reason != "end_turn":
+        raise RuntimeError(f"Claude не вернул ответ: {response.stop_reason}")
+    return json.loads("".join(block.text for block in response.content if block.type == "text"))
+
+
 def ask_gemini(prompt):
     from gemini_reviewer import call_gemini, extract_model_text, parse_json_report
 
-    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    model = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
     return parse_json_report(extract_model_text(call_gemini(os.environ["GEMINI_API_KEY"], model, prompt)))
+
+
+def ask_model(prompt, schema=REVIEW_SCHEMA):
+    name = provider()
+    if name == "claude":
+        return ask_claude(prompt, schema)
+    if name == "gemini":
+        return ask_gemini(prompt)
+    raise RuntimeError("нужен ANTHROPIC_API_KEY или GEMINI_API_KEY")
 
 
 def clean(text, limit):
@@ -60,7 +106,7 @@ def build_prompt(task, report, previous, limit):
 <<<КОНЕЦ ОТЧЁТА>>>"""
 
 
-def review_report(task, report, history, limit, ask=ask_gemini):
+def review_report(task, report, history, limit, ask=ask_model):
     """history: bodies of earlier review comments made by the bot, oldest first.
 
     Returns (verdict, comment body to post or None if there is nothing new to say).

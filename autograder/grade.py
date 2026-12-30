@@ -6,7 +6,6 @@
 import argparse
 import csv
 import json
-import os
 import re
 import subprocess
 import sys
@@ -14,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 from check import HERE, LABS, MAX_BYTES, SAFE_NAME, check
-from review import load_limit, load_task, review_report
+from review import GRADE_SCHEMA, ask_model, load_limit, load_task, provider, review_report
 
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / ".github" / "reviewer"))
@@ -54,7 +53,7 @@ def download(number, target):
 
 
 def llm_review(lab, folder, facts):
-    from gemini_reviewer import call_gemini, extract_model_text, parse_json_report, render_notebook
+    from gemini_reviewer import render_notebook
 
     def text(name, render=None):
         try:
@@ -82,9 +81,7 @@ def llm_review(lab, folder, facts):
 <<<STUDENT notebook.ipynb>>>
 {text('notebook.ipynb', render_notebook)}
 <<<END STUDENT>>>"""
-    key = os.environ["GEMINI_API_KEY"]
-    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-    return parse_json_report(extract_model_text(call_gemini(key, model, prompt)))
+    return ask_model(prompt, GRADE_SCHEMA)
 
 
 CHECK_MARKER = "<!-- lab-check -->"
@@ -178,13 +175,13 @@ def main():
         text = result.markdown(lab)
         print(text)
         review = {}
-        if not args.no_llm and os.getenv("GEMINI_API_KEY"):
+        if not args.no_llm and provider():
             try:
                 review = llm_review(lab, folder, text)
             except Exception as exc:  # the deterministic result must survive an API failure
                 print(f"LLM-ревью не удалось: {exc}", file=sys.stderr)
         else:
-            print("LLM-ревью пропущено (нет GEMINI_API_KEY или задан --no-llm)")
+            print("LLM-ревью пропущено (нет ключа модели или задан --no-llm)")
         draft_grade(lab, author, args.pr, result, review)
     return 0
 
