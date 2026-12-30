@@ -1,0 +1,16 @@
+name: Runner test
+on:
+  push:
+    branches: [runner-test]
+permissions: {}
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo ok
+  pinned:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo ok
