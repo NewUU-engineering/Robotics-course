@@ -35,7 +35,7 @@ def ask_claude(prompt, schema):
     import anthropic
 
     with anthropic.Anthropic().beta.messages.stream(
-        model=os.getenv("CLAUDE_MODEL") or "claude-opus-5-6",
+        model=os.getenv("CLAUDE_MODEL") or "claude-sonnet-5-6",
         max_tokens=16000,
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
         betas=["server-side-fallback-2026-07-01"],

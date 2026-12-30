@@ -10,7 +10,7 @@ export ANTHROPIC_API_KEY=...         # или GEMINI_API_KEY; без ключа 
 python autograder/grade.py draft 12  # номер PR; итог в grades/grades.csv, столбец final заполняете вы
 ```
 
-Модель: если задан `ANTHROPIC_API_KEY`, используется Claude (`claude-opus-5-6`, другую задаёт `CLAUDE_MODEL`, в CI это variable репозитория), иначе Gemini.
+Модель: если задан `ANTHROPIC_API_KEY`, используется Claude (`claude-sonnet-5-6`, другую задаёт `CLAUDE_MODEL`, в CI это variable репозитория), иначе Gemini.
 
 Баллы и список обязательных файлов — `labs.json`, пороги метрик — `check.py`. Совпадающие логи и `.qrs` у разных студентов отмечаются в столбце `copies`.
 
