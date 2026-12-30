@@ -1,0 +1,14 @@
+{
+  "lab14": {
+    "title": "Pure pursuit control",
+    "readme": "14_Pure_pursuit_control/README.md",
+    "points": {"completeness": 1.5, "metrics": 1.5, "report": 1.0},
+    "required": ["submission.json", "report.md", "sim.qrs", "real.qrs", "notebook.ipynb", "path.csv"]
+  },
+  "lab15": {
+    "title": "Mapping (EKF SLAM)",
+    "readme": "15_Mapping/README.md",
+    "points": {"completeness": 1.5, "metrics": 1.5, "report": 1.0},
+    "required": ["submission.json", "report.md", "program.qrs", "notebook.ipynb", "log.txt", "plan.csv"]
+  }
+}
