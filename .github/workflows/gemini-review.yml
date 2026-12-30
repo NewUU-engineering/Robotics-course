@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   review:
-    runs-on: cloudrun-lab
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout trusted base
