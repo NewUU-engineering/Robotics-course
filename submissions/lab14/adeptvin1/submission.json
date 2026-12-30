@@ -1,0 +1,42 @@
+{
+  "digits": "90",
+  "r": 0.028,
+  "B": 0.154,
+  "video_url": "https://example.com/test-video",
+  "runs": [
+    {
+      "file": "logs/sim_ld003.csv",
+      "method": "pure_pursuit",
+      "Ld": 0.03
+    },
+    {
+      "file": "logs/sim_ld008.csv",
+      "method": "pure_pursuit",
+      "Ld": 0.08
+    },
+    {
+      "file": "logs/sim_ld015.csv",
+      "method": "pure_pursuit",
+      "Ld": 0.15
+    },
+    {
+      "file": "logs/sim_ld025.csv",
+      "method": "pure_pursuit",
+      "Ld": 0.25
+    },
+    {
+      "file": "logs/sim_goto.csv",
+      "method": "go_to_goal"
+    },
+    {
+      "file": "logs/sim_mtp.csv",
+      "method": "move_to_pose"
+    },
+    {
+      "file": "logs/real.csv",
+      "method": "pure_pursuit",
+      "Ld": 0.08,
+      "real": true
+    }
+  ]
+}
