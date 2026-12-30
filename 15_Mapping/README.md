@@ -1,4 +1,4 @@
-# Session __ — EKF SLAM with lidar corner landmarks
+# Session 15 — EKF SLAM with lidar corner landmarks
 
 ## Lecture
 
@@ -167,7 +167,7 @@ NumPy only, no SLAM library. Required functions: `predict(mu, Sigma, v, w, dt)`,
 - R. Siegwart, I. Nourbakhsh, D. Scaramuzza, *Introduction to Autonomous Mobile Robots*, §4.7 (line extraction, split-and-merge)
 - Course files: `lidar_discovering.qrs` (lidar in blocks), `EKF_wall_following_lidar.qrs` (wall following in blocks)
 
-## Lab __
+## Lab 15
 
 ### Goal
 
@@ -190,4 +190,4 @@ Build a field from the last two digits of your student ID in the TRIK Studio 2D 
 4. A Colab notebook with the corner extraction, the EKF SLAM and all plots.
 5. A video of the simulation run.
 
-Submit to `CS413 - Robotics/Lab__/<content>`.
+Submit as a pull request: see [submissions/README.md](../submissions/README.md) (folder `submissions/lab15/<your-github-login>/`).

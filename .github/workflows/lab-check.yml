@@ -1,0 +1,38 @@
+name: Lab check
+
+# pull_request_target: the code that runs is from the base branch only.
+# Files of the pull request are downloaded and parsed as data, never executed.
+# The job fails until the files are complete, the metrics pass and the report is accepted.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths: ["submissions/lab1[45]/**"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: lab-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy>=2,<3"
+      - name: Check submission and review the report
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python autograder/grade.py ci "$PR"

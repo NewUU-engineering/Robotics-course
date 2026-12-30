@@ -123,4 +123,4 @@ Implement pure pursuit in TRIK Studio and use it to draw the last two digits of 
 3. A Colab notebook with the `L_d` sweep in simulation and the trajectories reconstructed from the robot logs.
 4. A video of the real run with your final `L_d`.
 
-Submit to `CS413 - Robotics/Lab14/<content>`.
+Submit as a pull request: see [submissions/README.md](../submissions/README.md) (folder `submissions/lab14/<your-github-login>/`).
