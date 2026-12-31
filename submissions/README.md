@@ -1,64 +1,64 @@
-# Сдача лаб 14 и 15
+# Submission for Labs 14 and 15
 
-Одна лаба — один pull request. Все файлы кладутся в `submissions/lab14/<ваш-логин-GitHub>/` или `submissions/lab15/<ваш-логин-GitHub>/`.
+Each lab must be submitted as a separate pull request (PR). Place all files in `submissions/lab14/<your-GitHub-username>/` or `submissions/lab15/<your-GitHub-username>/`.
 
-> Репозиторий публичный. Не пишите в файлах и названии PR полный student ID, имя и другие личные данные.
+> The repository is public. Do not include your full student ID, name, or other personal information in the filenames or the PR title.
 
-1. Сделайте fork репозитория и создайте ветку.
-2. Добавьте файлы в свою папку и откройте PR в `main`.
-3. Дождитесь комментариев: результаты проверки файлов и отзыв на отчёт.
-4. Первая сдача всегда возвращается на доработку. Внесите правки в `report.md`, исправьте все ❌ и запушьте в ту же ветку.
+1. Fork the repository and create a new branch.
+2. Add your files to your designated folder and open a PR against the `main` branch.
+3. Wait for feedback: this will include the results of the file checks and comments on your report.
+4. The first submission will always be returned for revisions. Make the necessary changes to `report.md`, address all issues marked with ❌, and push the updates to the same branch.
 
-Отчёт должен быть логичным и понятным: что сделали, что получили и почему так вышло.
+Your report should be logical and easy to follow: explain what you did, what results you obtained, and why those results occurred.
 
-Видео не загружайте в репозиторий, дайте ссылку в `video_url`. Файл не больше 20 МБ.
+Do not upload videos directly to the repository; instead, provide a link in the `video_url` field. The file size must not exceed 20 MB.
 
 ## Lab 14
 
-| Файл | Что это |
+| File | Description |
 |---|---|
-| `submission.json` | параметры и список прогонов (ниже) |
-| `report.md` | отчёт по пунктам Deliverables |
-| `sim.qrs`, `real.qrs` | программы для симулятора и робота |
+| `submission.json` | Parameters and a list of test runs (see below) |
+| `report.md` | Report covering the items listed in the "Deliverables" section |
+| `sim.qrs`, `real.qrs` | Programs for the simulator and the robot, respectively |
 | `notebook.ipynb` | Colab notebook |
-| `path.csv` | путь `x,y` в метрах, в порядке прохождения |
-| `logs/*.csv` | по строке на цикл: `theta_l,theta_r,gyro,t` |
+| `path.csv` | Path coordinates (`x, y`) in meters, in the order they were traversed |
+| `logs/*.csv` | One row per cycle: `theta_l, theta_r, gyro, t` |
 
-Лог: углы колёс от старта в радианах (для градусов добавьте `"encoder_unit": "deg"`), `gyro` — `read()[2]` в mdeg/s, `t` в мс. Старт в точке (0, 0), курс 0 вдоль оси x.
+Log format: wheel angles (in radians) relative to the starting position (add `"encoder_unit": "deg"` if using degrees); `gyro` corresponds to `read()[2]` in mdeg/s; `t` is in milliseconds. Start at point (0, 0), heading 0 along the x-axis.
 
 ```json
 {
-  "digits": "90",
-  "r": 0.028,
-  "B": 0.154,
-  "video_url": "https://...",
-  "runs": [
-    {"file": "logs/sim_ld005.csv", "method": "pure_pursuit", "Ld": 0.05},
-    {"file": "logs/sim_ld010.csv", "method": "pure_pursuit", "Ld": 0.10},
-    {"file": "logs/sim_ld015.csv", "method": "pure_pursuit", "Ld": 0.15},
-    {"file": "logs/sim_ld025.csv", "method": "pure_pursuit", "Ld": 0.25},
-    {"file": "logs/sim_goto.csv", "method": "go_to_goal"},
-    {"file": "logs/sim_mtp.csv", "method": "move_to_pose"},
-    {"file": "logs/real.csv", "method": "pure_pursuit", "Ld": 0.10, "real": true}
-  ]
+"digits": "90",
+"r": 0.028,
+"B": 0.154,
+"video_url": "https://...",
+"runs": [
+{"file": "logs/sim_ld005.csv", "method": "pure_pursuit", "Ld": 0.05},
+{"file": "logs/sim_ld010.csv", "method": "pure_pursuit", "Ld": 0.10},
+{"file": "logs/sim_ld015.csv", "method": "pure_pursuit", "Ld": 0.15},
+{"file": "logs/sim_ld025.csv", "method": "pure_pursuit", "Ld": 0.25},
+{"file": "logs/sim_goto.csv", "method": "go_to_goal"},
+{"file": "logs/sim_mtp.csv", "method": "move_to_pose"},
+{"file": "logs/real.csv", "method": "pure_pursuit", "Ld": 0.10, "real": true}
+]
 }
 ```
 
-`r` и `B` укажите свои, в метрах.
+Specify your own values ​​for `r` and `B` (in meters).
 
 ## Lab 15
 
-| Файл | Что это |
+| File | Description |
 |---|---|
-| `submission.json` | `digits`, `r`, `B` (м), `video_url`, при необходимости `lidar_x` (м, по умолчанию 0.075) |
-| `report.md` | отчёт по пунктам Deliverables |
-| `program.qrs` | поле и блочная программа |
-| `notebook.ipynb` | Colab notebook с EKF SLAM |
-| `log.txt` | две строки на цикл: 180 значений лидара (см, каждый 2-й луч), затем `encL,encR,gyro,t` (град, град, mdeg/s, мс) |
-| `plan.csv` | углы плана `номер,x,y` в см, начало в стартовой позе (x вперёд, y влево) |
+| `submission.json` | `digits`, `r`, `B` (m), `video_url`, and optionally `lidar_x` (m; defaults to 0.075) |
+| `report.md` | Report covering the Deliverables |
+| `program.qrs` | Field layout and block-based program |
+| `notebook.ipynb` | Colab notebook with EKF SLAM |
+| `log.txt` | Two lines per cycle: 180 LiDAR readings (in cm, every 2nd beam), followed by `encL, encR, gyro, t` (degrees, degrees, mdeg/s, ms) |
+| `plan.csv` | Coordinates of the plan's corners (`index, x, y`) in cm, with the origin at the starting pose (x-axis forward, y-axis to the left) |
 
-Первые 3 секунды робот стоит. Заезд заканчивается в точке старта.
+The robot remains stationary for the first 3 seconds. The run concludes at the starting point.
 
-## Как считаются метрики
+## How metrics are calculated
 
-Траектория восстанавливается по энкодерам и гироскопу из вашего лога. Для лабы 15 проверка запускает на логе свой EKF SLAM. Пороги: увидено ≥ 70 % углов, RMS углов ≤ 10 см, возврат на старт ≤ 30 см. Пройти пороги не значит получить полный балл: отчёт и защиту проверяет преподаватель.
+The trajectory is reconstructed from your log using data from the encoders and the gyroscope. For Lab 15, the evaluation process runs an EKF SLAM algorithm on your log. The thresholds are: ≥ 70% of the corners detected, an RMS error for the corners ≤ 10 cm, and a return to the starting point within ≤ 30 cm. Meeting these thresholds does not guarantee a full score; the final report and the oral defense are evaluated by the instructor.
