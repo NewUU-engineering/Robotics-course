@@ -121,10 +121,8 @@ def load_source_files(root: Path, max_file_bytes: int, max_total_bytes: int) -> 
                     f"({len(raw)} байт; лимит {MAX_NOTEBOOK_RAW_BYTES})."
                 )
         elif len(raw) > max_file_bytes:
-            raise ReviewerError(
-                f"Файл слишком большой: {path} "
-                f"({len(raw)} байт; лимит {max_file_bytes})."
-            )
+            print(f"Пропущен большой файл: {path} ({len(raw)} байт)", file=sys.stderr)
+            continue
 
         try:
             text = raw.decode("utf-8-sig")
@@ -147,10 +145,8 @@ def load_source_files(root: Path, max_file_bytes: int, max_total_bytes: int) -> 
 
         rendered_bytes = len(text.encode("utf-8"))
         if total_bytes + rendered_bytes > max_total_bytes:
-            raise ReviewerError(
-                "Общий объём файлов превышает лимит "
-                f"{max_total_bytes} байт. Используйте меньший набор файлов или увеличьте --max-total-bytes."
-            )
+            print(f"Пропущен, не помещается в общий лимит: {path}", file=sys.stderr)
+            continue
         total_bytes += rendered_bytes
         result.append(
             SourceFile(
